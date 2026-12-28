@@ -16,7 +16,7 @@
     bone: 'rightarm',
     camX: -14,
     camY: 26,
-    zoom: 0.86,
+    zoom: window.innerWidth <= 520 ? 0.72 : (window.innerWidth <= 800 ? 0.85 : 0.96),
     posesCustom: clonePoses(false),
     posesVanilla: clonePoses(false),
     packZip: null,
@@ -315,16 +315,19 @@
 
   $('btnBlank').onclick = () => {
     if (state.mode !== 'custom') return;
-    state.posesCustom = clonePoses(true);
+    BONES.forEach(b => { pose().bones[b] = [0, 0, 0]; });
     Preview3D.applyPose(pose());
     syncSliders();
+    say(`#${state.poseIdx + 1} blanked`, 'ok');
   };
 
   $('btnReset').onclick = () => {
     if (state.mode !== 'custom') return;
-    state.posesCustom = clonePoses(false);
+    const v = VANILLA[state.poseIdx];
+    BONES.forEach(b => { pose().bones[b] = v.bones[b].slice(); });
     Preview3D.applyPose(pose());
     syncSliders();
+    say(`#${state.poseIdx + 1} reset`, 'ok');
   };
 
   $('btnExport').onclick = exportPack;
