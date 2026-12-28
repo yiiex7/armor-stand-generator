@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Custom Armor Stand</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/logo.png" alt="yiiex7">
+        <div>
+          <h1>Custom Armor Stand</h1>
+          <a href="https://www.curseforge.com/minecraft-bedrock/texture-packs/custom-armor-stand" target="_blank" rel="noopener">by yiiex7</a>
+        </div>
+      </div>
+
+      <div class="modes">
+        <button type="button" class="mode active" data-mode="custom">Poses #1–#13</button>
+        <button type="button" class="mode" data-mode="skin">Skin Only</button>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="btn" id="btnJson">JSON</button>
+        <button type="button" class="btn primary" id="btnExport" disabled>Export .mcpack</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- LEFT: Pack / Skin / Model -->
+      <aside class="panel left">
+        <section class="group">
+          <div class="g-title">Pack</div>
+          <label class="drop" id="packDrop">
+            <input type="file" id="packFile" accept=".mcpack,.zip">
+            <span>Load .mcpack</span>
+          </label>
+          <input type="text" id="packName" value="Custom Armor Stand" placeholder="Pack name" aria-label="Pack name">
+          <div class="msg" id="packMsg"></div>
+        </section>
+
+        <section class="group">
+          <div class="g-title">Skin</div>
+          <label class="drop" id="skinDrop">
+            <input type="file" id="skinFile" accept="image/png,.png">
+            <span>Load skin.png</span>
+          </label>
+          <div class="skin-preview">
+            <img id="skinThumb" alt="skin">
+            <span id="skinName">steve.png</span>
+          </div>
+          <div class="seg three">
+            <button type="button" class="btn sm active" id="btnSteve">Steve</button>
+            <button type="button" class="btn sm" id="btnAlex">Alex</button>
+            <button type="button" class="btn sm active" id="btnOuter">Outer</button>
+          </div>
+          <div class="msg" id="skinMsg"></div>
+        </section>
+
+        <section class="group">
+          <div class="g-title">Model</div>
+          <div class="seg two">
+            <button type="button" class="btn sm active" data-model="Classic">Classic 4px</button>
+            <button type="button" class="btn sm" data-model="Slim">Slim 3px</button>
+          </div>
+          <div class="msg" id="exportMsg"></div>
+        </section>
+      </aside>
+
+      <!-- CENTER: Blockbench-style Viewport + Pose Strip -->
+      <main class="center">
+        <div class="viewport" id="stage">
+          <div class="vp-top">
+            <div class="vp-pill" id="hudPill">#1 · R.Arm</div>
+            <div class="vp-tools">
+              <button type="button" class="btn sm active" id="btnGizmo">Gizmo</button>
+              <button type="button" class="btn sm" data-cam="front">Front</button>
+              <button type="button" class="btn sm" data-cam="side">Side</button>
+              <button type="button" class="btn sm" data-cam="back">Back</button>
+              <button type="button" class="btn sm" id="btnCamReset">Reset</button>
+            </div>
+          </div>
+
+          <div class="scene">
+            <div class="world" id="world">
+              <div class="grid-floor">
+                <div class="origin-x"></div>
+                <div class="origin-z"></div>
+              </div>
+              <div class="baseplate"></div>
+              <div class="rig" id="rig"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <div class="tl-head">
+            <span class="g-title" id="posesLabel">Poses</span>
+            <div class="tl-actions" id="poseActions">
+              <button type="button" class="btn sm" id="btnCopy">Copy</button>
+              <button type="button" class="btn sm" id="btnPaste">Paste</button>
+              <button type="button" class="btn sm" id="btnMirror">Mirror</button>
+              <button type="button" class="btn sm" id="btnZeroPose">Zero</button>
+              <button type="button" class="btn sm danger" id="btnBlankAll">Blank All</button>
+              <button type="button" class="btn sm" id="btnVanilla">Vanilla</button>
+            </div>
+          </div>
+          <div class="pose-grid" id="poses"></div>
+        </div>
+      </main>
+
+      <!-- RIGHT: Outliner + Transform -->
+      <aside class="panel right">
+        <section class="group">
+          <div class="g-title">Outliner</div>
+          <div class="outliner" id="boneBar">
+            <button type="button" class="bone-item" data-bone="head">Head</button>
+            <button type="button" class="bone-item" data-bone="body">Body</button>
+            <button type="button" class="bone-item active" data-bone="rightarm">Right Arm</button>
+            <button type="button" class="bone-item" data-bone="leftarm">Left Arm</button>
+            <button type="button" class="bone-item" data-bone="rightleg">Right Leg</button>
+            <button type="button" class="bone-item" data-bone="leftleg">Left Leg</button>
+          </div>
+        </section>
+
+        <section class="group" id="controls">
+          <div class="g-head">
+            <span class="g-title">Rotation</span>
+            <button type="button" class="btn sm" id="btnZeroBone">Reset</button>
+          </div>
+
+          <div class="axis-list">
+            <div class="axis-row">
+              <span class="ax x">X</span>
+              <input type="range" id="rx" min="-180" max="360">
+              <input type="number" id="nx" min="-360" max="360">
+            </div>
+            <div class="axis-row">
+              <span class="ax y">Y</span>
+              <input type="range" id="ry" min="-180" max="360">
+              <input type="number" id="ny" min="-360" max="360">
+            </div>
+            <div class="axis-row">
+              <span class="ax z">Z</span>
+              <input type="range" id="rz" min="-180" max="360">
+              <input type="number" id="nz" min="-360" max="360">
+            </div>
+          </div>
+
+          <div class="step-row">
+            <span class="sub-label">Step</span>
+            <div class="seg three" id="steps">
+              <button type="button" class="btn sm" data-step="1">1°</button>
+              <button type="button" class="btn sm active" data-step="5">5°</button>
+              <button type="button" class="btn sm" data-step="15">15°</button>
+            </div>
+          </div>
+
+          <div class="nudge-grid">
+            <div class="n-col">
+              <span class="n-lbl x">X</span>
+              <div class="pair"><button type="button" data-axis="0" data-dir="-1">−</button><button type="button" data-axis="0" data-dir="1">+</button></div>
+            </div>
+            <div class="n-col">
+              <span class="n-lbl y">Y</span>
+              <div class="pair"><button type="button" data-axis="1" data-dir="-1">−</button><button type="button" data-axis="1" data-dir="1">+</button></div>
+            </div>
+            <div class="n-col">
+              <span class="n-lbl z">Z</span>
+              <div class="pair"><button type="button" data-axis="2" data-dir="-1">−</button><button type="button" data-axis="2" data-dir="1">+</button></div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="js/jszip.min.js"></script>
+  <script src="js/poses.js"></script>
+  <script src="js/preview3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
