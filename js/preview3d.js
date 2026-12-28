@@ -2,6 +2,7 @@ window.Preview3D = (() => {
   const PX = 10;
   let rigEl = null;
   let nodes = {};
+  let dragCallback = null;
 
   function sliceFace(canvas, u, v, w, h) {
     const s = canvas.width / 64;
@@ -26,17 +27,17 @@ window.Preview3D = (() => {
     cube.style.top = (-infl * PX) + 'px';
 
     const faces = [
-      { fw: W, fh: H, tf: `translateZ(${D / 2}px)`,                        u: uv.u + d,           v: uv.v + d, sw: w, sh: h },
-      { fw: W, fh: H, tf: `rotateY(180deg) translateZ(${D / 2}px)`,        u: uv.u + d + w + d,   v: uv.v + d, sw: w, sh: h },
-      { fw: D, fh: H, tf: `rotateY(-90deg) translateZ(${W / 2}px)`,        u: uv.u,               v: uv.v + d, sw: d, sh: h },
-      { fw: D, fh: H, tf: `rotateY(90deg) translateZ(${W / 2}px)`,         u: uv.u + d + w,       v: uv.v + d, sw: d, sh: h },
-      { fw: W, fh: D, tf: `translateY(${-D / 2}px) rotateX(90deg)`,        u: uv.u + d,           v: uv.v,     sw: w, sh: d, top: true },
-      { fw: W, fh: D, tf: `translateY(${H - D / 2}px) rotateX(-90deg)`,    u: uv.u + d + w,       v: uv.v,     sw: w, sh: d, top: true }
+      { cls: 'f-front',  fw: W, fh: H, tf: `translateZ(${D / 2}px)`,                        u: uv.u + d,         v: uv.v + d, sw: w, sh: h },
+      { cls: 'f-back',   fw: W, fh: H, tf: `rotateY(180deg) translateZ(${D / 2}px)`,        u: uv.u + d + w + d, v: uv.v + d, sw: w, sh: h },
+      { cls: 'f-right',  fw: D, fh: H, tf: `rotateY(-90deg) translateZ(${W / 2}px)`,        u: uv.u,             v: uv.v + d, sw: d, sh: h },
+      { cls: 'f-left',   fw: D, fh: H, tf: `rotateY(90deg) translateZ(${W / 2}px)`,         u: uv.u + d + w,     v: uv.v + d, sw: d, sh: h },
+      { cls: 'f-top',    fw: W, fh: D, tf: `translateY(${-D / 2}px) rotateX(90deg)`,        u: uv.u + d,         v: uv.v,     sw: w, sh: d, top: true },
+      { cls: 'f-bottom', fw: W, fh: D, tf: `translateY(${H - D / 2}px) rotateX(-90deg)`,    u: uv.u + d + w,     v: uv.v,     sw: w, sh: d, top: true }
     ];
 
     for (const f of faces) {
       const el = document.createElement('div');
-      el.className = 'face ' + (isOuter ? 'outer' : 'inner');
+      el.className = `face ${f.cls} ${isOuter ? 'outer' : 'inner'}`;
       el.style.width = f.fw + 'px';
       el.style.height = f.fh + 'px';
       el.style.left = ((W - f.fw) / 2) + 'px';
@@ -54,10 +55,44 @@ window.Preview3D = (() => {
     return cube;
   }
 
-  function build({ container, skinCanvas, model, showOuter, activeBone, showAxes, onSelect }) {
+  function makeRing(axis, cls) {
+    const r = document.createElement('div');
+    r.className = `ring ${cls}`;
+    r.dataset.axis = String(axis);
+    r.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (!dragCallback) return;
+      r.classList.add('dragging');
+      r.setPointerCapture(e.pointerId);
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const onMove = ev => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        const delta = axis === 1 ? dx * 0.8 : (axis === 0 ? -dy * 0.8 : dx * 0.7);
+        dragCallback(axis, delta, false);
+      };
+      const onUp = () => {
+        r.classList.remove('dragging');
+        r.removeEventListener('pointermove', onMove);
+        r.removeEventListener('pointerup', onUp);
+        r.removeEventListener('pointercancel', onUp);
+        dragCallback(axis, 0, true);
+      };
+      dragCallback(axis, 0, null); // start marker
+      r.addEventListener('pointermove', onMove);
+      r.addEventListener('pointerup', onUp);
+      r.addEventListener('pointercancel', onUp);
+    });
+    return r;
+  }
+
+  function build({ container, skinCanvas, model, showOuter, activeBone, showGizmo, onSelect, onRingDrag }) {
     rigEl = container;
     rigEl.innerHTML = '';
     nodes = {};
+    dragCallback = onRingDrag;
 
     const slim = model === 'Slim';
     const aw = slim ? 3 : 4;
@@ -90,14 +125,19 @@ window.Preview3D = (() => {
 
       const gizmo = document.createElement('div');
       gizmo.className = 'gizmo';
-      gizmo.innerHTML = '<div class="rod x"><span class="tip">X</span></div><div class="rod y"><span class="tip">Y</span></div><div class="rod z"><span class="tip">Z</span></div>';
+      gizmo.appendChild(makeRing(0, 'x'));
+      gizmo.appendChild(makeRing(1, 'y'));
+      gizmo.appendChild(makeRing(2, 'z'));
+      const dot = document.createElement('div');
+      dot.className = 'pivot-dot';
+      gizmo.appendChild(dot);
 
       bone.appendChild(inner);
       bone.appendChild(gizmo);
       rigEl.appendChild(bone);
       nodes[s.id] = { bone, gizmo };
     }
-    setHighlight(activeBone, showAxes);
+    setHighlight(activeBone, showGizmo);
   }
 
   function applyPose(pose) {
@@ -107,11 +147,11 @@ window.Preview3D = (() => {
     }
   }
 
-  function setHighlight(activeBone, showAxes) {
+  function setHighlight(activeBone, showGizmo) {
     for (const b of Object.keys(nodes)) {
       const sel = b === activeBone;
       nodes[b].bone.classList.toggle('selected', sel);
-      nodes[b].gizmo.classList.toggle('show', sel && showAxes);
+      nodes[b].gizmo.classList.toggle('show', sel && showGizmo);
     }
   }
 
