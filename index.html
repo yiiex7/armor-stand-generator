@@ -16,70 +16,74 @@
       </div>
     </header>
 
-    <div class="row files">
-      <label class="btn file">
-        <input type="file" id="packFile" accept=".mcpack,.zip">
-        <span id="packLabel">Load .mcpack</span>
-      </label>
-      <label class="btn file">
-        <input type="file" id="skinFile" accept="image/png,.png">
-        <span id="skinLabel">Load skin.png</span>
-      </label>
-    </div>
-
-    <div class="row options">
-      <div class="group">
-        <button type="button" class="btn active" data-model="Classic">Classic</button>
-        <button type="button" class="btn" data-model="Slim">Slim</button>
-      </div>
-      <div class="group">
-        <button type="button" class="btn active" id="btnSteve">Steve</button>
-        <button type="button" class="btn" id="btnAlex">Alex</button>
-      </div>
-      <div class="group">
-        <button type="button" class="btn active" data-mode="custom">Edit Poses</button>
-        <button type="button" class="btn" data-mode="skin">Skin Only</button>
-      </div>
-    </div>
-
-    <div class="stage" id="stage">
-      <div class="tag" id="hudPill">#1 · R.Arm</div>
-      <div class="scene">
-        <div class="world" id="world">
-          <div class="grid-floor"></div>
-          <div class="baseplate"></div>
-          <div class="rig" id="rig"></div>
-        </div>
-      </div>
-    </div>
-
-    <div id="poseSection">
-      <div class="pose-bar">
-        <div class="poses" id="poses"></div>
-        <div class="group">
-          <button type="button" class="btn sm" id="btnBlank">Blank</button>
-          <button type="button" class="btn sm" id="btnReset">Reset</button>
+    <div class="layout">
+      <div class="stage" id="stage">
+        <div class="tag" id="hudPill">#1 · R.Arm</div>
+        <div class="scene">
+          <div class="world" id="world">
+            <div class="grid-floor"></div>
+            <div class="baseplate"></div>
+            <div class="rig" id="rig"></div>
+          </div>
         </div>
       </div>
 
-      <div class="bones" id="boneBar">
-        <button type="button" class="btn sm" data-bone="head">Head</button>
-        <button type="button" class="btn sm" data-bone="body">Body</button>
-        <button type="button" class="btn sm active" data-bone="rightarm">R.Arm</button>
-        <button type="button" class="btn sm" data-bone="leftarm">L.Arm</button>
-        <button type="button" class="btn sm" data-bone="rightleg">R.Leg</button>
-        <button type="button" class="btn sm" data-bone="leftleg">L.Leg</button>
-      </div>
+      <div class="side">
+        <div class="row files">
+          <label class="btn file">
+            <input type="file" id="packFile" accept=".mcpack,.zip">
+            <span id="packLabel">Load .mcpack</span>
+          </label>
+          <label class="btn file">
+            <input type="file" id="skinFile" accept="image/png,.png">
+            <span id="skinLabel">Load skin.png</span>
+          </label>
+        </div>
 
-      <div class="sliders">
-        <label><span class="ax x">X</span><input type="range" id="rx" min="-180" max="360"><input type="number" id="nx" min="-360" max="360"></label>
-        <label><span class="ax y">Y</span><input type="range" id="ry" min="-180" max="360"><input type="number" id="ny" min="-360" max="360"></label>
-        <label><span class="ax z">Z</span><input type="range" id="rz" min="-180" max="360"><input type="number" id="nz" min="-360" max="360"></label>
+        <div class="row options">
+          <div class="group">
+            <button type="button" class="btn active" data-model="Classic">Classic</button>
+            <button type="button" class="btn" data-model="Slim">Slim</button>
+          </div>
+          <div class="group">
+            <button type="button" class="btn active" id="btnSteve">Steve</button>
+            <button type="button" class="btn" id="btnAlex">Alex</button>
+          </div>
+          <div class="group">
+            <button type="button" class="btn active" data-mode="custom">Edit Poses</button>
+            <button type="button" class="btn" data-mode="skin">Skin Only</button>
+          </div>
+        </div>
+
+        <div id="poseSection">
+          <div class="pose-bar">
+            <div class="poses" id="poses"></div>
+            <div class="group">
+              <button type="button" class="btn sm" id="btnBlank">Blank</button>
+              <button type="button" class="btn sm" id="btnReset">Reset</button>
+            </div>
+          </div>
+
+          <div class="bones" id="boneBar">
+            <button type="button" class="btn sm" data-bone="head">Head</button>
+            <button type="button" class="btn sm" data-bone="body">Body</button>
+            <button type="button" class="btn sm active" data-bone="rightarm">R.Arm</button>
+            <button type="button" class="btn sm" data-bone="leftarm">L.Arm</button>
+            <button type="button" class="btn sm" data-bone="rightleg">R.Leg</button>
+            <button type="button" class="btn sm" data-bone="leftleg">L.Leg</button>
+          </div>
+
+          <div class="sliders">
+            <label><span class="ax x">X</span><input type="range" class="sx" id="rx" min="-180" max="360"><input type="number" id="nx" min="-360" max="360"></label>
+            <label><span class="ax y">Y</span><input type="range" class="sy" id="ry" min="-180" max="360"><input type="number" id="ny" min="-360" max="360"></label>
+            <label><span class="ax z">Z</span><input type="range" class="sz" id="rz" min="-180" max="360"><input type="number" id="nz" min="-360" max="360"></label>
+          </div>
+        </div>
+
+        <button type="button" class="download" id="btnExport" disabled>Download .mcpack</button>
+        <div class="msg" id="msg"></div>
       </div>
     </div>
-
-    <button type="button" class="download" id="btnExport" disabled>Download .mcpack</button>
-    <div class="msg" id="msg"></div>
   </main>
 
   <script src="js/jszip.min.js"></script>
