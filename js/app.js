@@ -13,12 +13,12 @@
     mode: 'custom',
     model: 'Classic',
     showOuter: true,
-    showAxes: true,
+    showGizmo: true,
     step: 5,
     poseIdx: 0,
     bone: 'rightarm',
-    camX: -12,
-    camY: 26,
+    camX: -14,
+    camY: 28,
     zoom: 1,
     posesCustom: clonePoses(false),
     posesVanilla: clonePoses(false),
@@ -26,8 +26,11 @@
     packZip: null,
     skinCanvas: null,
     skinBytes: null,
-    skinExportable: false
+    skinExportable: false,
+    ringStartVal: 0
   };
+
+  const AXIS_NAME = ['X', 'Y', 'Z'];
 
   const msg = (el, text, cls = '') => {
     el.textContent = text;
@@ -49,6 +52,28 @@
     $('world').style.setProperty('--zoom', state.zoom);
   }
 
+  function updateHud(extra = '') {
+    $('hudPill').textContent = `#${state.poseIdx + 1} · ${LABELS[state.bone]}${extra}`;
+  }
+
+  function onRingDrag(axis, delta, done) {
+    if (state.mode !== 'custom') return;
+    if (done === null) {
+      state.ringStartVal = activePose().bones[state.bone][axis] || 0;
+      updateHud(` · ${AXIS_NAME[axis]} ${state.ringStartVal}°`);
+      return;
+    }
+    if (done === true) {
+      updateHud();
+      return;
+    }
+    const next = Math.max(-360, Math.min(360, Math.round(state.ringStartVal + delta)));
+    activePose().bones[state.bone][axis] = next;
+    Preview3D.applyPose(activePose());
+    syncSliders();
+    updateHud(` · ${AXIS_NAME[axis]} ${next}°`);
+  }
+
   function rebuild() {
     if (!state.skinCanvas) return;
     Preview3D.build({
@@ -57,8 +82,9 @@
       model: state.model,
       showOuter: state.showOuter,
       activeBone: state.bone,
-      showAxes: state.showAxes,
-      onSelect: selectBone
+      showGizmo: state.showGizmo && state.mode === 'custom',
+      onSelect: selectBone,
+      onRingDrag
     });
     Preview3D.applyPose(activePose());
   }
@@ -75,8 +101,8 @@
     document.querySelectorAll('#boneBar [data-bone]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.bone === b);
     });
-    Preview3D.setHighlight(b, state.showAxes);
-    $('hudPill').textContent = `#${state.poseIdx + 1} · ${LABELS[b]}`;
+    Preview3D.setHighlight(b, state.showGizmo && state.mode === 'custom');
+    updateHud();
     syncSliders();
   }
 
@@ -105,7 +131,7 @@
         state.poseIdx = i;
         renderPoses();
         Preview3D.applyPose(activePose());
-        $('hudPill').textContent = `#${i + 1} · ${LABELS[state.bone]}`;
+        updateHud();
         syncSliders();
       });
       wrap.appendChild(btn);
@@ -119,6 +145,7 @@
     $('controls').classList.toggle('disabled', isSkin);
     $('poseActions').style.display = isSkin ? 'none' : 'flex';
     $('posesLabel').textContent = isSkin ? 'Vanilla Poses' : 'Poses';
+    Preview3D.setHighlight(state.bone, state.showGizmo && !isSkin);
     renderPoses();
     Preview3D.applyPose(activePose());
     syncSliders();
@@ -139,7 +166,6 @@
       rebuild();
     };
     img.onerror = () => {
-      // Fallback blank canvas if user removed assets/steve.png or alex.png
       const c = document.createElement('canvas');
       c.width = 64; c.height = 64;
       const ctx = c.getContext('2d');
@@ -317,14 +343,25 @@
     btn.addEventListener('click', () => selectBone(btn.dataset.bone));
   });
 
-  $('btnAxes').addEventListener('click', () => {
-    state.showAxes = !state.showAxes;
-    $('btnAxes').classList.toggle('active', state.showAxes);
-    Preview3D.setHighlight(state.bone, state.showAxes);
+  $('btnGizmo').addEventListener('click', () => {
+    state.showGizmo = !state.showGizmo;
+    $('btnGizmo').classList.toggle('active', state.showGizmo);
+    Preview3D.setHighlight(state.bone, state.showGizmo && state.mode === 'custom');
+  });
+
+  document.querySelectorAll('[data-cam]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const c = btn.dataset.cam;
+      if (c === 'front') { state.camX = -4; state.camY = 0; }
+      if (c === 'side')  { state.camX = -4; state.camY = 90; }
+      if (c === 'back')  { state.camX = -4; state.camY = 180; }
+      state.zoom = 1;
+      updateCam();
+    });
   });
 
   $('btnCamReset').addEventListener('click', () => {
-    state.camX = -12; state.camY = 26; state.zoom = 1;
+    state.camX = -14; state.camY = 28; state.zoom = 1;
     updateCam();
   });
 
@@ -340,8 +377,15 @@
     });
   });
 
-  document.querySelectorAll('.arrows button').forEach(btn => {
+  document.querySelectorAll('.nudge-grid button').forEach(btn => {
     btn.addEventListener('click', () => nudge(Number(btn.dataset.axis), Number(btn.dataset.dir) * state.step));
+  });
+
+  $('btnZeroBone').addEventListener('click', () => {
+    if (state.mode !== 'custom') return;
+    activePose().bones[state.bone] = [0, 0, 0];
+    Preview3D.applyPose(activePose());
+    syncSliders();
   });
 
   $('btnCopy').addEventListener('click', () => { state.clip = JSON.parse(JSON.stringify(activePose().bones)); });
@@ -394,7 +438,7 @@
   let drag = false, lx = 0, ly = 0;
   const stage = $('stage');
   stage.addEventListener('pointerdown', e => {
-    if (e.target.classList.contains('face')) return;
+    if (e.target.classList.contains('face') || e.target.classList.contains('ring') || e.target.closest('.vp-top')) return;
     drag = true; lx = e.clientX; ly = e.clientY;
     stage.setPointerCapture(e.pointerId);
   });
