@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Custom Armor Stand</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand">
+        <img src="assets/logo.png" alt="yiiex7">
+        <div>
+          <h1>Custom Armor Stand</h1>
+          <a href="https://www.curseforge.com/minecraft-bedrock/texture-packs/custom-armor-stand" target="_blank" rel="noopener">by yiiex7</a>
+        </div>
+      </div>
+      <div class="modes">
+        <button type="button" class="mode active" data-mode="custom">Poses (#1–#13)</button>
+        <button type="button" class="mode" data-mode="skin">Skin Only</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <aside class="side">
+        <section class="box">
+          <div class="label">Base Pack</div>
+          <label class="file-btn" id="packDrop">
+            <input type="file" id="packFile" accept=".mcpack,.zip">
+            <span>Select .mcpack</span>
+          </label>
+          <div class="msg" id="packMsg"></div>
+        </section>
+
+        <section class="box">
+          <div class="label">Skin PNG</div>
+          <label class="file-btn" id="skinDrop">
+            <input type="file" id="skinFile" accept="image/png,.png">
+            <span>Select skin.png</span>
+          </label>
+          <div class="skin-row">
+            <img id="skinThumb" alt="skin">
+            <span id="skinName">steve.png</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn sm active" id="btnSteve">Steve</button>
+            <button type="button" class="btn sm" id="btnAlex">Alex</button>
+            <button type="button" class="btn sm active" id="btnOuter">Outer</button>
+          </div>
+          <div class="msg" id="skinMsg"></div>
+        </section>
+
+        <section class="box">
+          <div class="label">Model</div>
+          <div class="row">
+            <button type="button" class="btn sm active" data-model="Classic">Classic (4px)</button>
+            <button type="button" class="btn sm" data-model="Slim">Slim (3px)</button>
+          </div>
+          <input type="text" id="packName" value="Custom Armor Stand" placeholder="Pack name" aria-label="Pack name">
+          <button type="button" class="primary" id="btnExport" disabled>Export .mcpack</button>
+          <button type="button" class="btn" id="btnJson">Export JSON</button>
+          <div class="msg" id="exportMsg"></div>
+        </section>
+      </aside>
+
+      <section class="studio">
+        <div class="bar">
+          <div class="row" id="boneBar">
+            <button type="button" class="btn sm" data-bone="head">Head</button>
+            <button type="button" class="btn sm" data-bone="body">Body</button>
+            <button type="button" class="btn sm active" data-bone="rightarm">R.Arm</button>
+            <button type="button" class="btn sm" data-bone="leftarm">L.Arm</button>
+            <button type="button" class="btn sm" data-bone="rightleg">R.Leg</button>
+            <button type="button" class="btn sm" data-bone="leftleg">L.Leg</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn sm active" id="btnAxes">Axes</button>
+            <button type="button" class="btn sm" id="btnCamReset">Reset</button>
+          </div>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="pill" id="hudPill">#1 · R.Arm</div>
+          <div class="scene">
+            <div class="world" id="world">
+              <div class="floor"></div>
+              <div class="baseplate"></div>
+              <div class="rig" id="rig"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="poses-wrap">
+          <div class="bar">
+            <div class="label" id="posesLabel">Poses</div>
+            <div class="row" id="poseActions">
+              <button type="button" class="btn sm" id="btnCopy">Copy</button>
+              <button type="button" class="btn sm" id="btnPaste">Paste</button>
+              <button type="button" class="btn sm" id="btnMirror">Mirror</button>
+              <button type="button" class="btn sm" id="btnZeroPose">Zero</button>
+              <button type="button" class="btn sm danger" id="btnBlankAll">Blank All</button>
+              <button type="button" class="btn sm" id="btnVanilla">Vanilla</button>
+            </div>
+          </div>
+          <div class="poses" id="poses"></div>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="sliders">
+            <label><span class="ax x">X</span><input type="range" id="rx" min="-180" max="360"><input type="number" id="nx" min="-360" max="360"></label>
+            <label><span class="ax y">Y</span><input type="range" id="ry" min="-180" max="360"><input type="number" id="ny" min="-360" max="360"></label>
+            <label><span class="ax z">Z</span><input type="range" id="rz" min="-180" max="360"><input type="number" id="nz" min="-360" max="360"></label>
+          </div>
+
+          <div class="nudge">
+            <div class="row" id="steps">
+              <button type="button" class="btn sm" data-step="1">1°</button>
+              <button type="button" class="btn sm active" data-step="5">5°</button>
+              <button type="button" class="btn sm" data-step="15">15°</button>
+            </div>
+            <div class="arrows">
+              <div><small>X</small><div class="pair"><button type="button" data-axis="0" data-dir="-1">↑</button><button type="button" data-axis="0" data-dir="1">↓</button></div></div>
+              <div><small>Y</small><div class="pair"><button type="button" data-axis="1" data-dir="-1">←</button><button type="button" data-axis="1" data-dir="1">→</button></div></div>
+              <div><small>Z</small><div class="pair"><button type="button" data-axis="2" data-dir="-1">↺</button><button type="button" data-axis="2" data-dir="1">↻</button></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/jszip.min.js"></script>
+  <script src="js/poses.js"></script>
+  <script src="js/preview3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
