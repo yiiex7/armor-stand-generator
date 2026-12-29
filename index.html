@@ -13,6 +13,7 @@
         <img src="assets/logo.png" alt="yiiex7" class="logo">
         <span class="title">Armor Stand</span>
         <span class="badge-live" id="modBadge" title="Modified poses">0/13</span>
+        <button type="button" class="ui-edit-toggle" id="btnUiEdit" title="Live UI Editor">Edit UI</button>
       </div>
       <nav class="tabs" role="tablist">
         <button type="button" class="tab active" data-tab="pose" role="tab">Pose</button>
@@ -160,6 +161,84 @@
       <div class="action-row">
         <button type="button" class="btn-sub" id="jsonCopy">Copy</button>
         <button type="button" class="btn-primary sm" id="jsonApply">Apply</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Built-in Live UI Editor (temporary design tool) -->
+  <div class="uie-panel" id="uiePanel" hidden>
+    <div class="uie-head" id="uieDrag">
+      <span class="uie-title">UI Editor</span>
+      <div class="uie-head-actions">
+        <button type="button" class="uie-mini" id="uieThemeBtn">Theme</button>
+        <button type="button" class="uie-mini accent" id="uieExportBtn">Output</button>
+        <button type="button" class="uie-mini" id="uieCloseBtn">✕</button>
+      </div>
+    </div>
+
+    <div class="uie-body" id="uieElView">
+      <div class="uie-sel" id="uieSelLabel">Click any element</div>
+
+      <div class="uie-grid">
+        <label class="uie-field full">
+          <span>Text</span>
+          <input type="text" id="uieText" placeholder="Rename...">
+        </label>
+        <label class="uie-field">
+          <span>BG</span>
+          <input type="color" id="uieBg" value="#262626">
+        </label>
+        <label class="uie-field">
+          <span>Color</span>
+          <input type="color" id="uieFg" value="#f5f5f5">
+        </label>
+        <label class="uie-field">
+          <span>Size</span>
+          <input type="range" id="uieSize" min="9" max="26" step="1" value="13">
+        </label>
+        <label class="uie-field">
+          <span>Radius</span>
+          <input type="range" id="uieRadius" min="0" max="24" step="1" value="7">
+        </label>
+        <label class="uie-field full">
+          <span>Note</span>
+          <input type="text" id="uieNote" placeholder="e.g. make this trigger link / remove / bigger">
+        </label>
+      </div>
+
+      <div class="uie-row">
+        <button type="button" class="uie-btn" id="uieMoveUp">↑</button>
+        <button type="button" class="uie-btn" id="uieMoveDown">↓</button>
+        <button type="button" class="uie-btn danger" id="uieDelete">Delete</button>
+      </div>
+
+      <div class="uie-add">
+        <select id="uieAddType">
+          <option value="button">+ Button</option>
+          <option value="label">+ Label</option>
+          <option value="input">+ Input</option>
+          <option value="divider">+ Divider</option>
+        </select>
+        <input type="text" id="uieAddLabel" placeholder="New item name">
+        <button type="button" class="uie-btn accent" id="uieAddBtn">Add</button>
+      </div>
+
+      <div class="uie-row two">
+        <button type="button" class="uie-btn" id="uieRestore">Restore Hidden</button>
+        <button type="button" class="uie-btn" id="uieReset">Reset All</button>
+      </div>
+    </div>
+
+    <div class="uie-body" id="uieThemeView" hidden>
+      <div class="uie-grid">
+        <label class="uie-field"><span>BG</span><input type="color" data-var="--bg" value="#111111"></label>
+        <label class="uie-field"><span>Panel</span><input type="color" data-var="--panel" value="#262626"></label>
+        <label class="uie-field"><span>Card</span><input type="color" data-var="--panel-2" value="#1b1b1b"></label>
+        <label class="uie-field"><span>Accent</span><input type="color" data-var="--accent" value="#d71920"></label>
+        <label class="uie-field"><span>Text</span><input type="color" data-var="--text" value="#f5f5f5"></label>
+        <label class="uie-field"><span>Radius</span><input type="range" id="uieGlobalR" min="0" max="20" value="10"></label>
+        <label class="uie-field full"><span>Panel Width (<span id="uiePWVal">330</span>px)</span><input type="range" id="uiePanelW" min="250" max="480" value="330"></label>
       </div>
     </div>
   </div>
