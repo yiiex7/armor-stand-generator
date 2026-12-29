@@ -755,6 +755,275 @@
     if (e.key.toLowerCase() === 'e') setAxis(2, curPose().bones[state.bone][2] + step);
   });
 
+
+  /* ==================== LIVE UI EDITOR ==================== */
+  const uie = {
+    on: false,
+    sel: null,
+    hover: null,
+    log: {
+      theme: {},
+      renamed: {},
+      removed: [],
+      added: [],
+      styled: {},
+      notes: {},
+      reordered: []
+    },
+    origText: new WeakMap()
+  };
+
+  const uieSkip = el => !el || el.closest('#uiePanel, #jsonModal, #btnUiEdit, .scene, .hud-actions svg');
+  const uieKey = el => {
+    if (!el) return '';
+    if (el.id) return '#' + el.id;
+    if (el.dataset?.bone) return `[data-bone="${el.dataset.bone}"]`;
+    if (el.dataset?.model) return `[data-model="${el.dataset.model}"]`;
+    if (el.dataset?.tab) return `[data-tab="${el.dataset.tab}"]`;
+    const cls = (typeof el.className === 'string' ? el.className : '')
+      .replace(/uie-selected|active/g, '').trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+    const txt = (el.textContent || '').trim().slice(0, 24);
+    return (el.tagName.toLowerCase() + (cls ? '.' + cls : '') + (txt ? `("${txt}")` : ''));
+  };
+
+  const rgbToHex = rgb => {
+    const m = (rgb || '').match(/\d+/g);
+    if (!m || m.length < 3) return '#262626';
+    return '#' + m.slice(0, 3).map(v => Number(v).toString(16).padStart(2, '0')).join('');
+  };
+
+  function uieSelect(el) {
+    if (uie.sel) uie.sel.classList.remove('uie-selected');
+    uie.sel = el;
+    if (!el) {
+      $('uieSelLabel').textContent = 'Click any element';
+      return;
+    }
+    el.classList.add('uie-selected');
+    const key = uieKey(el);
+    $('uieSelLabel').textContent = key;
+    if (!uie.origText.has(el)) uie.origText.set(el, (el.childNodes.length === 1 && el.childNodes[0].nodeType === 3) ? el.textContent : '');
+    const cs = getComputedStyle(el);
+    const isLeafText = el.childNodes.length === 1 && el.childNodes[0].nodeType === 3;
+    $('uieText').disabled = !isLeafText;
+    $('uieText').value = isLeafText ? el.textContent.trim() : '';
+    $('uieBg').value = rgbToHex(cs.backgroundColor);
+    $('uieFg').value = rgbToHex(cs.color);
+    $('uieSize').value = parseInt(cs.fontSize, 10) || 13;
+    $('uieRadius').value = parseInt(cs.borderRadius, 10) || 0;
+    $('uieNote').value = uie.log.notes[key]?.note || '';
+  }
+
+  function uieSetOn(flag) {
+    uie.on = flag;
+    document.body.classList.toggle('ui-edit-on', flag);
+    $('btnUiEdit').classList.toggle('active', flag);
+    $('uiePanel').hidden = !flag;
+    if (!flag && uie.sel) { uie.sel.classList.remove('uie-selected'); uie.sel = null; }
+    if (!flag && uie.hover) { uie.hover.removeAttribute('data-uie-hover'); uie.hover = null; }
+  }
+
+  $('btnUiEdit').onclick = () => uieSetOn(!uie.on);
+  $('uieCloseBtn').onclick = () => uieSetOn(false);
+
+  $('uieThemeBtn').onclick = () => {
+    const showTheme = $('uieThemeView').hidden;
+    $('uieThemeView').hidden = !showTheme;
+    $('uieElView').hidden = showTheme;
+    $('uieThemeBtn').textContent = showTheme ? 'Element' : 'Theme';
+  };
+
+  document.addEventListener('pointerover', e => {
+    if (!uie.on) return;
+    if (uieSkip(e.target)) return;
+    if (uie.hover) uie.hover.removeAttribute('data-uie-hover');
+    uie.hover = e.target;
+    uie.hover.setAttribute('data-uie-hover', '1');
+  });
+
+  document.addEventListener('click', e => {
+    if (!uie.on || uieSkip(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    uieSelect(e.target);
+  }, true);
+
+  // Live element edits
+  $('uieText').addEventListener('input', () => {
+    if (!uie.sel) return;
+    const val = $('uieText').value;
+    const key = uieKey(uie.sel);
+    const from = uie.origText.get(uie.sel) || '';
+    uie.sel.textContent = val;
+    uie.log.renamed[key] = { from: from.trim(), to: val };
+  });
+
+  const styleEdit = (prop, cssVal) => {
+    if (!uie.sel) return;
+    const key = uieKey(uie.sel);
+    uie.sel.style[prop] = cssVal;
+    uie.log.styled[key] = uie.log.styled[key] || {};
+    uie.log.styled[key][prop] = cssVal;
+  };
+  $('uieBg').addEventListener('input', () => styleEdit('backgroundColor', $('uieBg').value));
+  $('uieFg').addEventListener('input', () => styleEdit('color', $('uieFg').value));
+  $('uieSize').addEventListener('input', () => styleEdit('fontSize', $('uieSize').value + 'px'));
+  $('uieRadius').addEventListener('input', () => styleEdit('borderRadius', $('uieRadius').value + 'px'));
+
+  $('uieNote').addEventListener('input', () => {
+    if (!uie.sel) return;
+    const key = uieKey(uie.sel);
+    const note = $('uieNote').value.trim();
+    if (note) uie.log.notes[key] = { text: (uie.sel.textContent || '').trim().slice(0, 40), note };
+    else delete uie.log.notes[key];
+  });
+
+  // Move up / down
+  $('uieMoveUp').onclick = () => {
+    if (!uie.sel || !uie.sel.previousElementSibling) return;
+    const key = uieKey(uie.sel);
+    uie.sel.parentNode.insertBefore(uie.sel, uie.sel.previousElementSibling);
+    uie.log.reordered.push({ target: key, move: 'up' });
+    say('Moved up', 'ok');
+  };
+  $('uieMoveDown').onclick = () => {
+    if (!uie.sel || !uie.sel.nextElementSibling) return;
+    const key = uieKey(uie.sel);
+    uie.sel.parentNode.insertBefore(uie.sel.nextElementSibling, uie.sel);
+    uie.log.reordered.push({ target: key, move: 'down' });
+    say('Moved down', 'ok');
+  };
+
+  // Delete (hide) & Restore
+  $('uieDelete').onclick = () => {
+    if (!uie.sel) return;
+    const key = uieKey(uie.sel);
+    const text = (uie.sel.textContent || '').trim().slice(0, 40);
+    const note = $('uieNote').value.trim();
+    uie.sel.classList.add('uie-hidden');
+    uie.sel.classList.remove('uie-selected');
+    uie.log.removed.push({ target: key, text, ...(note ? { note } : {}) });
+    uieSelect(null);
+    say(`Hidden: ${key}`, 'warn');
+  };
+
+  $('uieRestore').onclick = () => {
+    document.querySelectorAll('.uie-hidden').forEach(el => el.classList.remove('uie-hidden'));
+    uie.log.removed = [];
+    say('Restored hidden elements', 'ok');
+  };
+
+  // Add new element
+  $('uieAddBtn').onclick = () => {
+    const type = $('uieAddType').value;
+    const label = ($('uieAddLabel').value || '').trim() || (type === 'divider' ? '' : 'New ' + type);
+    const anchor = uie.sel || document.querySelector('.pane.active') || $('pane-pose');
+    const parent = (anchor.classList.contains('pane') ? anchor : anchor.parentNode);
+
+    let el;
+    if (type === 'button') {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'btn-sub uie-custom-el';
+      el.textContent = label;
+    } else if (type === 'label') {
+      el = document.createElement('div');
+      el.className = 'field-label uie-custom-el';
+      el.style.padding = '4px 6px';
+      el.textContent = label;
+    } else if (type === 'input') {
+      el = document.createElement('input');
+      el.type = 'text';
+      el.className = 'text-in uie-custom-el';
+      el.placeholder = label;
+    } else {
+      el = document.createElement('div');
+      el.className = 'divider uie-custom-el';
+    }
+
+    if (anchor !== parent && anchor.nextSibling) parent.insertBefore(el, anchor.nextSibling);
+    else parent.appendChild(el);
+
+    uie.log.added.push({
+      type,
+      label,
+      near: uieKey(anchor),
+      parent: uieKey(parent)
+    });
+    $('uieAddLabel').value = '';
+    uieSelect(el);
+    say(`Added ${type}: ${label}`, 'ok');
+  };
+
+  // Theme live vars
+  document.querySelectorAll('#uieThemeView input[data-var]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const v = inp.dataset.var;
+      document.documentElement.style.setProperty(v, inp.value);
+      uie.log.theme[v] = inp.value;
+    });
+  });
+  $('uieGlobalR').addEventListener('input', () => {
+    const val = $('uieGlobalR').value + 'px';
+    document.documentElement.style.setProperty('--r', val);
+    uie.log.theme['--r'] = val;
+  });
+  $('uiePanelW').addEventListener('input', () => {
+    const val = $('uiePanelW').value;
+    $('uiePWVal').textContent = val;
+    document.documentElement.style.setProperty('--panelW', val + 'px');
+    uie.log.theme['panelWidth'] = val + 'px';
+  });
+
+  // Output JSON (reuses the modal for easy copy + send back)
+  $('uieExportBtn').onclick = () => {
+    const payload = {
+      tool: 'Custom Armor Stand UI Edits',
+      timestamp: new Date().toISOString(),
+      theme: uie.log.theme,
+      renamed: uie.log.renamed,
+      removed: uie.log.removed,
+      added: uie.log.added,
+      styled: uie.log.styled,
+      reordered: uie.log.reordered,
+      notes: uie.log.notes
+    };
+    const json = JSON.stringify(payload, null, 2);
+    $('jsonText').value = json;
+    $('jsonModal').hidden = false;
+    navigator.clipboard?.writeText(json).then(() => say('UI changes copied!', 'ok')).catch(() => say('Ready to copy', 'ok'));
+  };
+
+  $('uieReset').onclick = () => {
+    if (!confirm('Reset all UI edits & reload?')) return;
+    location.reload();
+  };
+
+  // Draggable UI Editor panel
+  (() => {
+    const head = $('uieDrag');
+    const panel = $('uiePanel');
+    let drag = false, ox = 0, oy = 0;
+    head.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      drag = true;
+      const r = panel.getBoundingClientRect();
+      ox = e.clientX - r.left;
+      oy = e.clientY - r.top;
+      panel.style.bottom = 'auto';
+      panel.style.right = 'auto';
+      panel.style.left = r.left + 'px';
+      panel.style.top = r.top + 'px';
+      head.setPointerCapture(e.pointerId);
+    });
+    head.addEventListener('pointermove', e => {
+      if (!drag) return;
+      panel.style.left = Math.max(4, Math.min(window.innerWidth - 200, e.clientX - ox)) + 'px';
+      panel.style.top = Math.max(4, Math.min(window.innerHeight - 80, e.clientY - oy)) + 'px';
+    });
+    ['pointerup', 'pointercancel'].forEach(ev => head.addEventListener(ev, () => { drag = false; }));
+  })();
+
   // Boot
   updateCam();
   syncAll();
