@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Custom Armor Stand — yiiex7</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/logo.png" alt="yiiex7" class="logo">
+        <span class="title">Armor Stand</span>
+        <span class="badge-live" id="modBadge" title="Modified poses">0/13</span>
+        <button type="button" class="ui-edit-toggle" id="btnUiEdit" title="Live UI Editor">Edit UI</button>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="pose" role="tab">Pose</button>
+        <button type="button" class="tab" data-tab="skin" role="tab">Skin</button>
+        <button type="button" class="tab" data-tab="export" role="tab">Export</button>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <section class="viewport" id="stage" aria-label="3D Preview">
+        <div class="hud-top">
+          <div class="pill" id="hudPill">#1 · default · R.Arm</div>
+          <div class="hud-actions">
+            <button type="button" class="icon-btn" id="btnUndo" title="Undo (Ctrl+Z)" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnRedo" title="Redo (Ctrl+Y)" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnCamReset" title="Reset Camera">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="scene">
+          <div class="world" id="world">
+            <div class="grid-floor"></div>
+            <div class="baseplate"></div>
+            <div class="rig" id="rig"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <!-- POSE TAB -->
+        <div class="pane active" id="pane-pose">
+          <div class="pose-grid" id="poseGrid"></div>
+
+          <div class="divider"></div>
+
+          <div class="bone-grid" id="boneBar">
+            <button type="button" class="chip" data-bone="head">Head</button>
+            <button type="button" class="chip" data-bone="body">Body</button>
+            <button type="button" class="chip active" data-bone="rightarm">R.Arm</button>
+            <button type="button" class="chip" data-bone="leftarm">L.Arm</button>
+            <button type="button" class="chip" data-bone="rightleg">R.Leg</button>
+            <button type="button" class="chip" data-bone="leftleg">L.Leg</button>
+          </div>
+
+          <div class="axes">
+            <div class="axis-row">
+              <span class="ax x">X</span>
+              <input type="range" class="slider sx" id="rx" min="-180" max="360" step="1">
+              <input type="number" class="num" id="nx" min="-360" max="360" step="1">
+            </div>
+            <div class="axis-row">
+              <span class="ax y">Y</span>
+              <input type="range" class="slider sy" id="ry" min="-180" max="360" step="1">
+              <input type="number" class="num" id="ny" min="-360" max="360" step="1">
+            </div>
+            <div class="axis-row">
+              <span class="ax z">Z</span>
+              <input type="range" class="slider sz" id="rz" min="-180" max="360" step="1">
+              <input type="number" class="num" id="nz" min="-360" max="360" step="1">
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn-sub" id="btnMirror">Mirror</button>
+            <button type="button" class="btn-sub" id="btnZero">Zero</button>
+            <button type="button" class="btn-sub" id="btnReset">Reset</button>
+            <button type="button" class="btn-sub" id="btnJson">JSON</button>
+          </div>
+        </div>
+
+        <!-- SKIN TAB -->
+        <div class="pane" id="pane-skin">
+          <label class="dropzone" id="skinDrop">
+            <input type="file" id="skinFile" accept="image/png,.png">
+            <span class="dz-title" id="skinLabel">Drop skin.png</span>
+            <span class="dz-meta" id="skinMeta">64×64 / 64×32 / HD</span>
+          </label>
+
+          <div class="seg-row">
+            <button type="button" class="seg active" id="btnSteve">Steve</button>
+            <button type="button" class="seg" id="btnAlex">Alex</button>
+          </div>
+
+          <div class="seg-row">
+            <button type="button" class="seg active" data-model="Classic">Classic (4px)</button>
+            <button type="button" class="seg" data-model="Slim">Slim (3px)</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <label class="dropzone compact" id="packDrop">
+            <input type="file" id="packFile" accept=".mcpack,.zip">
+            <span class="dz-title" id="packLabel">Load .mcpack</span>
+          </label>
+        </div>
+
+        <!-- EXPORT TAB -->
+        <div class="pane" id="pane-export">
+          <div class="field">
+            <span class="field-label">Pack Name</span>
+            <input type="text" class="text-in" id="packName" value="Custom Armor Stand" maxlength="48">
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-k">Poses Baked</span>
+              <span class="stat-v" id="statPoses">13</span>
+            </div>
+            <div class="stat">
+              <span class="stat-k">Modified</span>
+              <span class="stat-v accent" id="statMod">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-k">Model</span>
+              <span class="stat-v" id="statModel">Classic</span>
+            </div>
+            <div class="stat">
+              <span class="stat-k">Base</span>
+              <span class="stat-v" id="statBase">Missing</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary" id="btnExport" disabled>Export .mcpack</button>
+        </div>
+
+        <div class="toast" id="msg" aria-live="polite"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Minimal JSON Copy/Paste Modal -->
+  <div class="modal-backdrop" id="jsonModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <span>Pose JSON</span>
+        <button type="button" class="icon-btn" id="jsonClose">✕</button>
+      </div>
+      <textarea class="json-area" id="jsonText" spellcheck="false"></textarea>
+      <div class="action-row">
+        <button type="button" class="btn-sub" id="jsonCopy">Copy</button>
+        <button type="button" class="btn-primary sm" id="jsonApply">Apply</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Built-in Live UI Editor (temporary design tool) -->
+  <div class="uie-panel" id="uiePanel" hidden>
+    <div class="uie-head" id="uieDrag">
+      <span class="uie-title">UI Editor</span>
+      <div class="uie-head-actions">
+        <button type="button" class="uie-mini" id="uieThemeBtn">Theme</button>
+        <button type="button" class="uie-mini accent" id="uieExportBtn">Output</button>
+        <button type="button" class="uie-mini" id="uieCloseBtn">✕</button>
+      </div>
+    </div>
+
+    <div class="uie-body" id="uieElView">
+      <div class="uie-sel" id="uieSelLabel">Click any element</div>
+
+      <div class="uie-grid">
+        <label class="uie-field full">
+          <span>Text</span>
+          <input type="text" id="uieText" placeholder="Rename...">
+        </label>
+        <label class="uie-field">
+          <span>BG</span>
+          <input type="color" id="uieBg" value="#262626">
+        </label>
+        <label class="uie-field">
+          <span>Color</span>
+          <input type="color" id="uieFg" value="#f5f5f5">
+        </label>
+        <label class="uie-field">
+          <span>Size</span>
+          <input type="range" id="uieSize" min="9" max="26" step="1" value="13">
+        </label>
+        <label class="uie-field">
+          <span>Radius</span>
+          <input type="range" id="uieRadius" min="0" max="24" step="1" value="7">
+        </label>
+        <label class="uie-field full">
+          <span>Note</span>
+          <input type="text" id="uieNote" placeholder="e.g. make this trigger link / remove / bigger">
+        </label>
+      </div>
+
+      <div class="uie-row">
+        <button type="button" class="uie-btn" id="uieMoveUp">↑</button>
+        <button type="button" class="uie-btn" id="uieMoveDown">↓</button>
+        <button type="button" class="uie-btn danger" id="uieDelete">Delete</button>
+      </div>
+
+      <div class="uie-add">
+        <select id="uieAddType">
+          <option value="button">+ Button</option>
+          <option value="label">+ Label</option>
+          <option value="input">+ Input</option>
+          <option value="divider">+ Divider</option>
+        </select>
+        <input type="text" id="uieAddLabel" placeholder="New item name">
+        <button type="button" class="uie-btn accent" id="uieAddBtn">Add</button>
+      </div>
+
+      <div class="uie-row two">
+        <button type="button" class="uie-btn" id="uieRestore">Restore Hidden</button>
+        <button type="button" class="uie-btn" id="uieReset">Reset All</button>
+      </div>
+    </div>
+
+    <div class="uie-body" id="uieThemeView" hidden>
+      <div class="uie-grid">
+        <label class="uie-field"><span>BG</span><input type="color" data-var="--bg" value="#111111"></label>
+        <label class="uie-field"><span>Panel</span><input type="color" data-var="--panel" value="#262626"></label>
+        <label class="uie-field"><span>Card</span><input type="color" data-var="--panel-2" value="#1b1b1b"></label>
+        <label class="uie-field"><span>Accent</span><input type="color" data-var="--accent" value="#d71920"></label>
+        <label class="uie-field"><span>Text</span><input type="color" data-var="--text" value="#f5f5f5"></label>
+        <label class="uie-field"><span>Radius</span><input type="range" id="uieGlobalR" min="0" max="20" value="10"></label>
+        <label class="uie-field full"><span>Panel Width (<span id="uiePWVal">330</span>px)</span><input type="range" id="uiePanelW" min="250" max="480" value="330"></label>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/jszip.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
