@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Custom Armor Stand — yiiex7</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/logo.png" alt="yiiex7" class="logo">
+        <span class="title">Armor Stand</span>
+        <span class="badge-live" id="modBadge" title="Modified poses">0/13</span>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="skin" role="tab">Skin</button>
+        <button type="button" class="tab" data-tab="pose" role="tab">Pose</button>
+        <button type="button" class="tab" data-tab="export" role="tab">Export</button>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <section class="viewport" id="stage" aria-label="3D Preview">
+        <div class="hud-top">
+          <div class="pill" id="hudPill">#1 · default · Right Arm</div>
+          <div class="hud-actions">
+            <button type="button" class="icon-btn" id="btnUndo" title="Undo (Ctrl+Z)" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnRedo" title="Redo (Ctrl+Y)" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnCamReset" title="Reset Camera">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="scene">
+          <div class="world" id="world">
+            <div class="grid-floor"></div>
+            <div class="baseplate"></div>
+            <div class="rig" id="rig"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <!-- SKIN TAB -->
+        <div class="pane active" id="pane-skin">
+          <label class="dropzone" id="skinDrop">
+            <input type="file" id="skinFile" accept="image/png,.png">
+            <span class="dz-title" id="skinLabel">Drop skin.png</span>
+            <span class="dz-meta" id="skinMeta">64x64 / 64x32 / HD</span>
+          </label>
+
+          <div class="seg-row">
+            <button type="button" class="seg active" id="btnSteve">Steve</button>
+            <button type="button" class="seg" id="btnAlex">Alex</button>
+          </div>
+
+          <div class="seg-row">
+            <button type="button" class="seg active" data-model="Classic">Classic</button>
+            <button type="button" class="seg" data-model="Slim">Slim</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <label class="dropzone compact" id="packDrop">
+            <input type="file" id="packFile" accept=".mcpack,.zip">
+            <span class="dz-title" id="packLabel">Load .mcpack</span>
+          </label>
+        </div>
+
+        <!-- POSE TAB -->
+        <div class="pane" id="pane-pose">
+          <div class="pose-grid" id="poseGrid"></div>
+
+          <div class="divider"></div>
+
+          <div class="bone-grid" id="boneBar">
+            <button type="button" class="chip" data-bone="head">Head</button>
+            <button type="button" class="chip" data-bone="body">Body</button>
+            <button type="button" class="chip active" data-bone="rightarm">Right Arm</button>
+            <button type="button" class="chip" data-bone="leftarm">Left Arm</button>
+            <button type="button" class="chip" data-bone="rightleg">Right Leg</button>
+            <button type="button" class="chip" data-bone="leftleg">Left Leg</button>
+          </div>
+
+          <div class="axes">
+            <div class="axis-row">
+              <span class="ax x">X</span>
+              <input type="range" class="slider sx" id="rx" min="-180" max="360" step="1">
+              <input type="number" class="num" id="nx" min="-360" max="360" step="1">
+            </div>
+            <div class="axis-row">
+              <span class="ax y">Y</span>
+              <input type="range" class="slider sy" id="ry" min="-180" max="360" step="1">
+              <input type="number" class="num" id="ny" min="-360" max="360" step="1">
+            </div>
+            <div class="axis-row">
+              <span class="ax z">Z</span>
+              <input type="range" class="slider sz" id="rz" min="-180" max="360" step="1">
+              <input type="number" class="num" id="nz" min="-360" max="360" step="1">
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn-sub" id="btnMirror">Mirror</button>
+            <button type="button" class="btn-sub" id="btnZero">Zero</button>
+            <button type="button" class="btn-sub" id="btnReset">Reset</button>
+            <button type="button" class="btn-sub" id="btnJson">JSON</button>
+          </div>
+        </div>
+
+        <!-- EXPORT TAB -->
+        <div class="pane" id="pane-export">
+          <div class="field">
+            <span class="field-label">Pack Name</span>
+            <input type="text" class="text-in" id="packName" value="Custom Armor Stand" maxlength="48">
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-k">Poses Baked</span>
+              <span class="stat-v" id="statPoses">13</span>
+            </div>
+            <div class="stat">
+              <span class="stat-k">Modified</span>
+              <span class="stat-v accent" id="statMod">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-k">Model</span>
+              <span class="stat-v" id="statModel">Classic</span>
+            </div>
+            <div class="stat">
+              <span class="stat-k">Base</span>
+              <span class="stat-v" id="statBase">Missing</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary" id="btnExport" disabled>Export .mcpack</button>
+        </div>
+
+        <div class="toast" id="msg" aria-live="polite"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Pose JSON Copy/Paste Modal -->
+  <div class="modal-backdrop" id="jsonModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <span>Pose JSON</span>
+        <button type="button" class="icon-btn" id="jsonClose">✕</button>
+      </div>
+      <textarea class="json-area" id="jsonText" spellcheck="false"></textarea>
+      <div class="action-row">
+        <button type="button" class="btn-sub" id="jsonCopy">Copy</button>
+        <button type="button" class="btn-primary sm" id="jsonApply">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/jszip.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
